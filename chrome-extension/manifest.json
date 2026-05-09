@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Firmly",
+  "version": "1.0.0",
+  "description": "Reply to difficult clients with clarity and confidence.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": "icons/icon48.png",
+    "default_title": "Firmly"
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*",
+        "https://*.slack.com/*",
+        "https://www.upwork.com/*",
+        "https://www.linkedin.com/*",
+        "https://www.fiverr.com/*",
+        "https://app.hubspot.com/*"
+      ],
+      "js": ["src/content/content-script.ts"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "permissions": ["storage", "contextMenus", "activeTab"],
+  "host_permissions": [
+    "https://firmly.so/*",
+    "https://*.supabase.co/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' http://localhost:5173; object-src 'self'"
+  }
+}

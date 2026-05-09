@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Get Early Access — Firmly</title>
+  <meta name="description" content="Handle difficult client messages without sounding rude or losing the deal. Join the waitlist for early access and free credits." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Lora:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0e;
+      --bg-elevated: #1a1a18;
+      --bg-subtle: #222220;
+      --text-primary: #f0f0ec;
+      --text-secondary: #a8a89e;
+      --text-tertiary: #6a6a64;
+      --border: #2e2e2a;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #4ade80;
+      --success-bg: #052e16;
+    }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      height: 3.5rem;
+      display: flex;
+      align-items: center;
+    }
+    .logo {
+      font-family: 'Lora', serif;
+      font-weight: 600;
+      font-size: 1.125rem;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    .logo:hover { opacity: 0.8; }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem 1.5rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 32rem;
+    }
+
+    h1 {
+      font-family: 'Lora', serif;
+      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      h1 { font-size: 2.25rem; }
+    }
+
+    .subtext {
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 2rem;
+    }
+
+    .example-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .example-header {
+      padding: 0.75rem 1.25rem;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .example-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-tertiary);
+    }
+    .example-row {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .example-row:last-child { border-bottom: none; }
+    .row-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.375rem;
+    }
+    .row-label.client { color: var(--text-tertiary); }
+    .row-label.reply { color: var(--accent); }
+    .client-text {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-style: italic;
+      line-height: 1.6;
+    }
+    .reply-text {
+      font-size: 0.875rem;
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .reinforcement {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 2rem;
+    }
+
+    .filter-line {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+    }
+
+    .tally-wrapper iframe {
+      border: none !important;
+      width: 100% !important;
+      overflow: hidden;
+    }
+
+    .trust-line {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      text-align: center;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <a href="https://firmly.so" class="logo">Firmly</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+
+      <h1>Handle difficult client messages without sounding rude or losing the deal.</h1>
+
+      <p class="subtext">Turn stressful conversations into clear, professional replies in seconds.</p>
+
+      <div class="example-card">
+        <div class="example-header">
+          <span class="example-label">Example</span>
+        </div>
+        <div class="example-row">
+          <p class="row-label client">Client message</p>
+          <p class="client-text">"Can you just add this quickly? It won't take long."</p>
+        </div>
+        <div class="example-row">
+          <p class="row-label reply">Firmly reply</p>
+          <p class="reply-text">I'm happy to help. To keep things structured, I'll treat this as additional scope and send a quick quote before proceeding.</p>
+        </div>
+      </div>
+
+      <p class="reinforcement">This is where most freelancers struggle — being clear without damaging the relationship.</p>
+
+      <p class="filter-line">If you deal with clients regularly, this will save you time immediately.</p>
+
+      <div class="tally-wrapper">
+        <iframe
+          data-tally-src="https://tally.so/embed/rj02Z2?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+          loading="lazy"
+          width="100%"
+          height="160"
+          frameborder="0"
+          marginheight="0"
+          marginwidth="0"
+          title="Waitlist signup"
+        ></iframe>
+      </div>
+      <script>var d=document,w="https://tally.so/widgets/embed.js",v=function(){"undefined"!=typeof Tally?Tally.loadEmbeds():d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach((function(e){e.src=e.dataset.tallySrc}))};if("undefined"!=typeof Tally)v();else if(d.querySelector('script[src="'+w+'"]')==null){var s=d.createElement("script");s.src=w,s.onload=v,s.onerror=v,d.body.appendChild(s);}</script>
+
+      <p class="trust-line">Launching in a few days.</p>
+
+    </div>
+  </main>
+
+</body>
+</html>

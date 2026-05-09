@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "Firmly",
+  "version": "1.0.0",
+  "description": "Reply to difficult clients with clarity and confidence.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": "icons/icon48.png",
+    "default_title": "Firmly"
+  },
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "assets/content-script.ts-DaE7hn2i.js"
+      ],
+      "matches": [
+        "https://mail.google.com/*",
+        "https://*.slack.com/*",
+        "https://www.upwork.com/*",
+        "https://www.linkedin.com/*",
+        "https://www.fiverr.com/*",
+        "https://app.hubspot.com/*"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://firmly.so/*",
+    "https://*.supabase.co/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "https://*.slack.com/*",
+        "https://app.hubspot.com/*",
+        "https://mail.google.com/*",
+        "https://www.fiverr.com/*",
+        "https://www.linkedin.com/*",
+        "https://www.upwork.com/*"
+      ],
+      "resources": [
+        "assets/content-script.ts-DaE7hn2i.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ]
+}

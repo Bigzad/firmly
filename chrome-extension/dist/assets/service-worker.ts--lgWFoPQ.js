@@ -1,0 +1,1 @@
+chrome.runtime.onInstalled.addListener(()=>{chrome.contextMenus.create({id:"firmly-reply",title:"Reply with Firmly",contexts:["selection"]})});chrome.contextMenus.onClicked.addListener(async e=>{if(!(e.menuItemId!=="firmly-reply"||!e.selectionText)){await chrome.storage.local.set({pendingText:e.selectionText.trim()});try{await chrome.action.openPopup()}catch{}}});

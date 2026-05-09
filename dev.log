@@ -1,0 +1,19 @@
+
+> firmly@0.1.0 dev
+> next dev
+
+⚠ Port 3000 is in use by an unknown process, using available port 3001 instead.
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://10.171.254.223:3001
+- Environments: .env.local
+✓ Ready in 119s
+⨯ Another next dev server is already running.
+
+- Local:        http://localhost:3000
+- PID:          15160
+- Dir:          F:\firmly
+- Log:          .next\dev\logs\next-development.log
+
+Run taskkill /PID 15160 /F to stop it.
+[?25h
