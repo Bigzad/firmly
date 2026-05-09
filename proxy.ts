@@ -4,7 +4,7 @@ import { updateSession } from '@/lib/supabase/middleware'
 const PROTECTED_ROUTES = ['/app', '/onboarding', '/settings', '/history']
 const AUTH_ROUTES = ['/sign-in']
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request)
   const { pathname } = request.nextUrl
 
