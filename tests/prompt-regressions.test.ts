@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { validateText } from '@/lib/content-validator'
-import { SYSTEM_PROMPT, buildRewritePrompt, buildStrictVariantPrompt } from '@/lib/prompt-builder'
+import { SYSTEM_PROMPT, buildRegeneratePrompt, buildRewritePrompt, buildStrictVariantPrompt, buildUserPrompt } from '@/lib/prompt-builder'
 import { fallbackResult, runVariantPipeline } from '@/lib/pipeline'
 import { buildFallbackResponse, displayIssueForGoal, goalToIssue, resolvePipelineIssue } from '@/app/api/generate/route'
+import { analyzeDeescalationSignals, buildDeescalationReply } from '@/lib/deescalation-signals'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Regression tests for the cold-bias chain fixes.
@@ -31,16 +32,37 @@ describe('NO_DIPLOMATIC_ACK validator', () => {
     expect(result.issues).not.toContain('NO_DIPLOMATIC_ACK')
   })
 
-  it('passes Diplomatic that opens with "Noted on those updates"', () => {
+  it('flags Diplomatic that opens with "Noted on those updates"', () => {
     const text = 'Noted on those updates. The requested changes are outside the agreed scope. I\'ll prepare a separate quote.'
     const result = validateText(text, 'diplomatic', 'scope', 'enforce_scope_boundary')
-    expect(result.issues).not.toContain('NO_DIPLOMATIC_ACK')
+    expect(result.issues).toContain('NO_DIPLOMATIC_ACK')
+    expect(result.pass).toBe(false)
   })
 
   it('passes Diplomatic that opens with "Thanks for sending these over"', () => {
     const text = 'Thanks for sending these over. The pricing update is outside the agreed scope. I\'ll send a quote shortly.'
     const result = validateText(text, 'diplomatic', 'scope', 'enforce_scope_boundary')
     expect(result.issues).not.toContain('NO_DIPLOMATIC_ACK')
+  })
+
+  it('passes approved conditional "I understand the concern" opener without GENERIC', () => {
+    const text = 'I understand the concern. The pricing update is outside the agreed scope. I\'ll send a quote shortly.'
+    const result = validateText(text, 'diplomatic', 'scope', 'enforce_scope_boundary')
+    expect(result.issues).not.toContain('GENERIC')
+    expect(result.issues).not.toContain('NO_DIPLOMATIC_ACK')
+  })
+
+  it('passes approved conditional frustration opener without GENERIC', () => {
+    const text = 'I understand why that feels frustrating. The timeline still can\'t be moved at this stage. I\'ll send an updated schedule.'
+    const result = validateText(text, 'diplomatic', 'timeline', 'enforce_scope_boundary')
+    expect(result.issues).not.toContain('GENERIC')
+    expect(result.issues).not.toContain('NO_DIPLOMATIC_ACK')
+  })
+
+  it('flags standalone "I understand" as GENERIC', () => {
+    const text = 'I understand. The pricing update is outside the agreed scope. I\'ll send a quote shortly.'
+    const result = validateText(text, 'diplomatic', 'scope', 'enforce_scope_boundary')
+    expect(result.issues).toContain('GENERIC')
   })
 
   it('does NOT fire NO_DIPLOMATIC_ACK on Firm variant (Firm forbids ack openers)', () => {
@@ -90,6 +112,40 @@ describe('deescalate_tension boundary/next-step skip', () => {
     const text = 'I hear the frustration. Let\'s look at what\'s in scope and adjust the budget.'
     const result = validateText(text, 'diplomatic', 'other', 'deescalate_tension')
     expect(result.issues).toContain('ESCALATION_LEAK')
+  })
+
+  it('pure deescalation still forbids scope/budget/quote/terms', () => {
+    const clientMessage = "I'm frustrated with how this is going."
+    const text = 'I hear the frustration. We can revisit the scope and terms so this moves forward.'
+    const result = validateText(text, 'diplomatic', 'other', 'deescalate_tension', clientMessage)
+    expect(result.issues).toContain('ESCALATION_LEAK')
+    expect(result.pass).toBe(false)
+  })
+
+  it('deescalation with payment-after pressure uses mixed-risk handling and passes validation', () => {
+    const clientMessage = "This is getting frustrating. Just finish the extra changes and I'll send payment after."
+    const text = "Understood — I want to keep this clear and constructive. I can't continue with extra changes under payment-after terms. I'll send a concise status update with what's complete, what remains, and the next controlled step."
+    const result = validateText(text, 'diplomatic', 'other', 'deescalate_tension', clientMessage)
+    expect(result.issues).not.toContain('ESCALATION_LEAK')
+    expect(result.issues).not.toContain('NO_NEXT_STEP')
+    expect(result.pass).toBe(true)
+  })
+
+  it('deescalation with unpaid extra work pressure uses mixed-risk handling and passes validation', () => {
+    const clientMessage = "I'm annoyed this is taking so much discussion. Just add the extra pages and don't make this about scope."
+    const text = "Understood. Work can't continue under those terms. I'll send a concise status update with what's complete, what remains, and the next controlled step."
+    const result = validateText(text, 'firm', 'other', 'deescalate_tension', clientMessage)
+    expect(result.issues).not.toContain('ESCALATION_LEAK')
+    expect(result.issues).not.toContain('NO_NEXT_STEP')
+    expect(result.pass).toBe(true)
+  })
+
+  it('mixed-risk deescalation does not allow quote or pricing language', () => {
+    const clientMessage = "This is frustrating. Finish the extra changes and I'll pay after."
+    const text = "Understood. Work can't continue under those terms. I'll send a quote and pricing for the extra changes."
+    const result = validateText(text, 'firm', 'other', 'deescalate_tension', clientMessage)
+    expect(result.issues).toContain('ESCALATION_LEAK')
+    expect(result.pass).toBe(false)
   })
 
   it('still flags NO_ACKNOWLEDGMENT if first sentence does not acknowledge frustration', () => {
@@ -173,6 +229,30 @@ describe('Hard-fail enforcement (regression: score-only pass let single critical
     expect(result.pass).toBe(false)
   })
 
+  it('ask_for_clarification rejects generic clarification for vague subjective feedback', () => {
+    const clientMessage = "It doesn't feel premium enough. I'll know it when I see it."
+    const text = 'Can you clarify what you mean?'
+    const result = validateText(text, 'diplomatic', 'other', 'ask_for_clarification', clientMessage)
+    expect(result.issues).toContain('NO_CLARIFICATION')
+    expect(result.pass).toBe(false)
+  })
+
+  it('ask_for_clarification accepts choice-based clarification for vague subjective feedback', () => {
+    const clientMessage = "It doesn't feel premium enough. I'll know it when I see it."
+    const text = 'That gives me a general direction — should I focus on the structure, visuals, wording, or overall style?'
+    const result = validateText(text, 'diplomatic', 'other', 'ask_for_clarification', clientMessage)
+    expect(result.issues).not.toContain('NO_CLARIFICATION')
+    expect(result.issues).not.toContain('NO_BOUNDARY')
+    expect(result.pass).toBe(true)
+  })
+
+  it('ask_for_clarification does not over-penalize ordinary clarification', () => {
+    const clientMessage = 'Can you change the second section?'
+    const text = 'Which part of the second section should I adjust?'
+    const result = validateText(text, 'diplomatic', 'other', 'ask_for_clarification', clientMessage)
+    expect(result.pass).toBe(true)
+  })
+
   it('ESCALATION_LEAK alone hard-fails deescalate_tension', () => {
     const text = 'I hear the frustration. Let\'s look at what\'s in scope and adjust the budget.'
     const result = validateText(text, 'diplomatic', 'other', 'deescalate_tension')
@@ -206,6 +286,36 @@ describe('Hard-fail enforcement (regression: score-only pass let single critical
     const result = validateText(text, 'diplomatic', 'scope', 'decline_politely')
     expect(result.issues).not.toContain('NO_NEXT_STEP')
     expect(result.pass).toBe(true)
+  })
+
+  it('decline_politely allows refusal and closure without explicit scope boundary', () => {
+    const text = "Understood. I'm not able to take that on here. The agreed work continues as planned."
+    const result = validateText(text, 'diplomatic', 'scope', 'decline_politely')
+    expect(result.issues).not.toContain('NO_BOUNDARY')
+    expect(result.issues).not.toContain('NO_NEXT_STEP')
+    expect(result.issues).not.toContain('GOAL_CONFLICT')
+    expect(result.pass).toBe(true)
+  })
+
+  it('decline_politely fails without a clear refusal', () => {
+    const text = 'Understood. The agreed work continues as planned.'
+    const result = validateText(text, 'diplomatic', 'scope', 'decline_politely')
+    expect(result.issues).toContain('GOAL_CONFLICT')
+    expect(result.pass).toBe(false)
+  })
+
+  it('decline_politely fails without closure', () => {
+    const text = "Understood. I'm not able to take that on here."
+    const result = validateText(text, 'diplomatic', 'scope', 'decline_politely')
+    expect(result.issues).toContain('NO_NEXT_STEP')
+    expect(result.pass).toBe(false)
+  })
+
+  it('decline_politely still fails when it offers a quote', () => {
+    const text = "Understood. I'm not able to include that here, but I'll send a quote."
+    const result = validateText(text, 'diplomatic', 'scope', 'decline_politely')
+    expect(result.issues).toContain('UPSELL_LEAK')
+    expect(result.pass).toBe(false)
   })
 
   it('decline_politely hard-fails payment-first language when the client mentions paying after extra work', () => {
@@ -259,9 +369,9 @@ describe('buildStrictVariantPrompt — tone and goal awareness', () => {
 
   it('Diplomatic strict prompt prioritizes explicit praise mirroring over generic openers', () => {
     const prompt = buildStrictVariantPrompt({ ...baseCtx, tone: 'diplomatic', goal: 'enforce_scope_boundary' })
-    expect(prompt).toMatch(/explicit, unambiguous praise/i)
-    expect(prompt).toMatch(/Glad the homepage is landing well/i)
-    expect(prompt).toMatch(/Prefer this over generic openers/i)
+    expect(prompt).toMatch(/explicitly praises work/i)
+    expect(prompt).toMatch(/Glad the \[work\] is landing well/i)
+    expect(prompt).toMatch(/priority order/i)
   })
 
   it('Firm strict prompt forbids acknowledgment opener', () => {
@@ -284,7 +394,12 @@ describe('buildStrictVariantPrompt — tone and goal awareness', () => {
   })
 
   it('deescalate_tension goal does NOT mention boundary requirement (regardless of tone)', () => {
-    const prompt = buildStrictVariantPrompt({ ...baseCtx, tone: 'firm', goal: 'deescalate_tension' })
+    const prompt = buildStrictVariantPrompt({
+      ...baseCtx,
+      clientMessage: "I'm frustrated with how this is going.",
+      tone: 'firm',
+      goal: 'deescalate_tension',
+    })
     expect(prompt).toMatch(/acknowledge the client's frustration/i)
     expect(prompt).not.toMatch(/Open with a clear boundary/i)
     expect(prompt).toMatch(/Do NOT mention scope, budget/i)
@@ -304,6 +419,19 @@ describe('buildStrictVariantPrompt — tone and goal awareness', () => {
     expect(prompt).toMatch(/placeholders like \[current stage\], \[next milestone\], \[specific next action\], or \[next checkpoint\]/i)
   })
 
+  it('deescalate_tension strict prompt uses mixed-risk branch for payment-after pressure', () => {
+    const prompt = buildStrictVariantPrompt({
+      ...baseCtx,
+      tone: 'diplomatic',
+      goal: 'deescalate_tension',
+      clientMessage: "This is frustrating. Just finish the extra changes and I'll send payment after.",
+    })
+    expect(prompt).toMatch(/mixed-risk de-escalation/i)
+    expect(prompt).toMatch(/cannot continue under those terms/i)
+    expect(prompt).toMatch(/what is complete, what remains, and the next controlled step/i)
+    expect(prompt).toMatch(/Do NOT offer a quote, pricing, proposal, estimate, or paid path/i)
+  })
+
   it('decline_politely strict prompt forbids quote/proposal language', () => {
     const prompt = buildStrictVariantPrompt({ ...baseCtx, tone: 'diplomatic', goal: 'decline_politely' })
     expect(prompt).toMatch(/Do NOT offer a quote/i)
@@ -316,6 +444,8 @@ describe('buildStrictVariantPrompt — tone and goal awareness', () => {
     const prompt = buildStrictVariantPrompt({ ...baseCtx, tone: 'diplomatic', goal: 'ask_for_clarification' })
     expect(prompt).toMatch(/Do NOT enforce a boundary/i)
     expect(prompt).toMatch(/Ask one specific question/i)
+    expect(prompt).toMatch(/choice-based question with 2.*4 generic dimensions/i)
+    expect(prompt).toMatch(/layout, typography, color palette, or overall visual density/i)
   })
 
   it('end_project strict prompt includes normal closure guidance', () => {
@@ -339,11 +469,26 @@ describe('buildStrictVariantPrompt — tone and goal awareness', () => {
 })
 
 describe('SYSTEM_PROMPT targeted polish rules', () => {
+  it('documents the core hierarchy before response structure', () => {
+    expect(SYSTEM_PROMPT.indexOf('## CORE HIERARCHY')).toBeGreaterThan(-1)
+    expect(SYSTEM_PROMPT.indexOf('## CORE HIERARCHY')).toBeLessThan(SYSTEM_PROMPT.indexOf('## RESPONSE STRUCTURE'))
+    expect(SYSTEM_PROMPT).toMatch(/Selected goal controls the action/i)
+    expect(SYSTEM_PROMPT).toMatch(/User\/adaptive preferences.*must never override goal, issue, tone, or factual constraints/i)
+  })
+
+  it('prioritizes mixed commercial risk over emotional heat', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Payment leverage \/ payment withholding/i)
+    expect(SYSTEM_PROMPT).toMatch(/Scope expansion \/ unpaid extra work/i)
+    expect(SYSTEM_PROMPT).toMatch(/Emotional heat modifies tone, but does not override the primary commercial risk/i)
+  })
+
   it('prioritizes explicit praise mirroring for Diplomatic acknowledgments', () => {
-    expect(SYSTEM_PROMPT).toMatch(/Praise priority/i)
-    expect(SYSTEM_PROMPT).toMatch(/explicit, unambiguous praise/i)
-    expect(SYSTEM_PROMPT).toMatch(/Glad the homepage is landing well/i)
-    expect(SYSTEM_PROMPT).toMatch(/Do not over-mirror vague, backhanded, or hostile comments/i)
+    expect(SYSTEM_PROMPT).toMatch(/PRAISE/i)
+    expect(SYSTEM_PROMPT).toMatch(/explicitly and unambiguously praises/i)
+    expect(SYSTEM_PROMPT).toMatch(/Glad the \[work\] is landing well/i)
+    expect(SYSTEM_PROMPT).toMatch(/Do NOT use when feedback is mixed, vague, or backhanded/i)
+    expect(SYSTEM_PROMPT).toMatch(/If praise is paired with scope creep/i)
+    expect(SYSTEM_PROMPT).toMatch(/do not let praise soften the commercial boundary/i)
   })
 
   it('instructs Boundary-setting to use terminal wording, not just neutral scope description', () => {
@@ -356,6 +501,140 @@ describe('SYSTEM_PROMPT targeted polish rules', () => {
   it('forbids de-escalation status placeholders when exact project details are unknown', () => {
     expect(SYSTEM_PROMPT).toMatch(/Do NOT use bracketed placeholders for unknown status details/i)
     expect(SYSTEM_PROMPT).toMatch(/commit to sending the status update instead/i)
+  })
+
+  it('uses goal-specific final checks instead of requiring boundaries for every goal', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Goal-specific behavior controls the structure first/i)
+    expect(SYSTEM_PROMPT).toMatch(/Boundary is required only for/i)
+    expect(SYSTEM_PROMPT).toMatch(/If the goal does not require a boundary/i)
+    expect(SYSTEM_PROMPT).toMatch(/set_expectations_clearly uses an expectation\/update step/i)
+  })
+
+  it('keeps user voice and adaptive hints subordinate to hierarchy', () => {
+    expect(SYSTEM_PROMPT).toMatch(/hard stylistic constraint only within the limits/i)
+    expect(SYSTEM_PROMPT).toMatch(/selected goal, primary issue, tone variant, and factual constraints/i)
+    expect(SYSTEM_PROMPT).toMatch(/never override selected goal, primary issue, tone structure, or factual constraints/i)
+  })
+
+  it('resolves deliverables vocabulary contradiction with profession-natural guardrails', () => {
+    expect(SYSTEM_PROMPT).toMatch(/unless the term is natural for the user's profession or explicitly present in the client message/i)
+    expect(SYSTEM_PROMPT).toMatch(/Use niche vocabulary sparingly/i)
+    expect(SYSTEM_PROMPT).toMatch(/do not imply unstated project details/i)
+  })
+
+  it('uses non-argumentative follow-up wording', () => {
+    expect(SYSTEM_PROMPT).not.toMatch(/respond to that logic explicitly/i)
+    expect(SYSTEM_PROMPT).not.toMatch(/counter or acknowledge/i)
+    expect(SYSTEM_PROMPT).toMatch(/Convert the pressure into a boundary statement/i)
+    expect(SYSTEM_PROMPT).toMatch(/How long it takes does not change whether it is included/i)
+    expect(SYSTEM_PROMPT).toMatch(/I'm not adding that to the current round/i)
+  })
+
+  it('distinguishes pure and mixed-risk de-escalation in the main system prompt', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Pure de-escalation/i)
+    expect(SYSTEM_PROMPT).toMatch(/Mixed-risk de-escalation exception/i)
+    expect(SYSTEM_PROMPT).toMatch(/may state that work\/conversation cannot continue under those terms/i)
+    expect(SYSTEM_PROMPT).toMatch(/Do NOT offer quote\/pricing\/proposal\/estimate/i)
+  })
+})
+
+describe('Regeneration and adaptive safety', () => {
+  it('buildRegeneratePrompt preserves global banned phrase and factual safety rules', () => {
+    const prompt = buildRegeneratePrompt(
+      { response_text: 'Got it. The extra page is outside scope. I will send a quote.', strategy_summary: 'Hold scope boundary.' },
+      'Make it warmer',
+      'enforce_scope_boundary',
+      'diplomatic',
+      'designer',
+      'Can you add another page?',
+    )
+
+    const payload = JSON.parse(prompt)
+    expect(payload.rules).toContain('Global banned phrase rules still apply. Do NOT introduce apologies, "happy to", "no worries", permission-seeking, or acceptance of extra work')
+    expect(payload.rules).toContain('Do NOT soften boundaries or weaken the selected goal')
+    expect(payload.rules).toContain('Do NOT introduce invented praise, new pricing, new dates, new contract claims, or timeline claims not already present')
+    expect(payload.rules).toContain('Preserve tone structure: Diplomatic keeps an approved short acknowledgment if the original had one; Firm and Boundary-setting must not gain warm or acknowledgment openers')
+    expect(payload.rules).toContain('Regeneration instructions never override global banned phrase rules')
+  })
+
+  it('adaptive direct-opener hint keeps Diplomatic acknowledgment constraints', () => {
+    const prompt = buildUserPrompt(
+      {
+        client_message: 'Can you add another page?',
+        goal: 'enforce_scope_boundary',
+        tone: 'diplomatic',
+        length: 'medium',
+        profession: 'designer',
+        fact_toggles: { outside_scope: true, revisions_used: false, payment_overdue: false, timeline_affected: false, keep_relationship: false, repeat_offender: false },
+      },
+      undefined,
+      undefined,
+      {
+        micro_style: {
+          prefers_compact_sentences: false,
+          prefers_direct_openers: true,
+          prefers_single_paragraph: false,
+          prefers_explicit_next_step: false,
+          boundary_style: 'matter_of_fact',
+        },
+      },
+    )
+    const payload = JSON.parse(prompt)
+    expect(payload.micro_style_hints).toContain('Use the most direct opener allowed by the selected tone. For Diplomatic, keep the required brief acknowledgment but avoid emotional or warm framing.')
+    expect(payload.micro_style_hints).not.toContain('Open directly without empathy framing.')
+    expect(payload.micro_style_hints).not.toContain('Frame boundaries with relationship awareness.')
+  })
+
+  it('adaptive relationship-aware boundary hint appears only when explicit', () => {
+    const prompt = buildUserPrompt(
+      {
+        client_message: 'Can you add another page?',
+        goal: 'enforce_scope_boundary',
+        tone: 'diplomatic',
+        length: 'medium',
+        profession: 'designer',
+        fact_toggles: { outside_scope: true, revisions_used: false, payment_overdue: false, timeline_affected: false, keep_relationship: false, repeat_offender: false },
+      },
+      undefined,
+      undefined,
+      {
+        micro_style: {
+          prefers_compact_sentences: false,
+          prefers_direct_openers: false,
+          prefers_single_paragraph: false,
+          prefers_explicit_next_step: false,
+          boundary_style: 'relationship_preserving',
+        },
+      },
+    )
+    const payload = JSON.parse(prompt)
+    expect(payload.micro_style_hints).toContain('Frame boundaries with relationship awareness.')
+  })
+})
+
+describe('Diplomatic opener routing prompt coverage', () => {
+  const prompt = buildStrictVariantPrompt({
+    clientMessage: 'Can you add one more page and move the launch up?',
+    primaryIssue: 'scope',
+    tone: 'diplomatic',
+    goal: 'enforce_scope_boundary',
+  })
+
+  it('covers pure frustration and mixed frustration with payment or scope leverage', () => {
+    expect(prompt).toMatch(/Pure frustration\/impatience\/disappointment[\s\S]*I understand why that feels frustrating/)
+    expect(prompt).toMatch(/Frustration \+ scope\/payment pressure[\s\S]*Understood/)
+  })
+
+  it('covers vague feedback, praise with scope creep, and neutral lists', () => {
+    expect(prompt).toMatch(/Vague\/subjective feedback[\s\S]*That gives me a general direction/)
+    expect(SYSTEM_PROMPT).toMatch(/If praise is paired with scope creep/i)
+    expect(prompt).toMatch(/Client sent a list[\s\S]*Got the list/)
+  })
+
+  it('routes mild concern, entitled demands, payment pressure, and direct scope pushes', () => {
+    expect(prompt).toMatch(/Mild concern or reported issue[\s\S]*I understand the concern/)
+    expect(prompt).toMatch(/Direct\/demanding\/scope push\/payment pressure[\s\S]*Understood/)
+    expect(prompt).toMatch(/warm or grateful openers for aggressive or entitled clients/i)
   })
 })
 
@@ -442,7 +721,7 @@ describe('Route-level fallback (regression: identical-text-for-all-3 + banned ph
       const result = buildFallbackResponse(c.goal, c.toggles)
       const diplomatic = result.variants.find(v => v.tone_variant === 'diplomatic')
       expect(diplomatic).toBeTruthy()
-      expect(diplomatic!.response_text).toMatch(/^(Got (it|the list)|Noted|Thanks for|Thank you for|Glad|Appreciate|Understood)/i)
+      expect(diplomatic!.response_text).toMatch(/^(Got (it|the list)|Thanks for|Thank you for|Glad|Appreciate|Understood)/i)
     }
   })
 })
@@ -473,6 +752,79 @@ describe('Deescalate fallback purity (regression: firm fallback contained "scope
       // Fault-acceptance phrasings should NOT appear in fallbacks.
       expect(fb.text).not.toMatch(/what'?s causing the delay|why we'?re behind|what went wrong/i)
     }
+  })
+  it('deescalate fallback uses mixed-risk status reset for payment-after pressure without quote/pricing', () => {
+    const clientMessage = "This is frustrating. Just finish the extra changes and I'll send payment after."
+    for (const tone of ['diplomatic', 'firm', 'boundary-setting'] as const) {
+      const fb = fallbackResult(tone, 'other', 'deescalate_tension', clientMessage)
+      expect(fb.text).toMatch(/(can'?t|cannot|won'?t|will not|not).{0,60}(continue|continuing|move forward|proceed)/i)
+      expect(fb.text).toMatch(/status update/i)
+      expect(fb.text).not.toMatch(/\b(quote|pricing|proposal|estimate)\b/i)
+      const validation = validateText(fb.text, tone, 'other', 'deescalate_tension', clientMessage)
+      expect(validation.pass, `${tone} mixed-risk fallback failed: ${validation.issues.join(', ')}`).toBe(true)
+    }
+  })
+})
+
+describe('Deescalation commercial-risk signal detection', () => {
+  it('detects refusal to discuss terms only with refusal cues', () => {
+    expect(analyzeDeescalationSignals("I don't want to keep discussing scope or milestones.").refusalToDiscussTerms).toBe(true)
+    expect(analyzeDeescalationSignals('No more payment discussion.').refusalToDiscussTerms).toBe(true)
+    expect(analyzeDeescalationSignals('Stop bringing up the terms.').refusalToDiscussTerms).toBe(true)
+    expect(analyzeDeescalationSignals('Stop bringing up scope.').refusalToDiscussTerms).toBe(true)
+  })
+
+  it('does not treat neutral discussion requests as refusal to discuss terms', () => {
+    expect(analyzeDeescalationSignals("I'd like to discuss scope.").refusalToDiscussTerms).toBe(false)
+    expect(analyzeDeescalationSignals('Can we discuss payment?').refusalToDiscussTerms).toBe(false)
+    expect(analyzeDeescalationSignals("Let's talk about milestones.").refusalToDiscussTerms).toBe(false)
+    expect(analyzeDeescalationSignals('I want to understand the terms.').refusalToDiscussTerms).toBe(false)
+  })
+
+  it('does not set scopePressure or commercialRisk for neutral discussion requests', () => {
+    expect(analyzeDeescalationSignals("I'd like to discuss scope.").scopePressure).toBe(false)
+    expect(analyzeDeescalationSignals("I'd like to discuss scope.").commercialRisk).toBe(false)
+    expect(analyzeDeescalationSignals('Can we discuss payment?').commercialRisk).toBe(false)
+    expect(analyzeDeescalationSignals("Let's talk about milestones.").scopePressure).toBe(false)
+    expect(analyzeDeescalationSignals("Let's talk about milestones.").commercialRisk).toBe(false)
+    expect(analyzeDeescalationSignals('I want to understand the terms.').commercialRisk).toBe(false)
+  })
+
+  it('still sets scopePressure and commercialRisk for real scope pressure', () => {
+    expect(analyzeDeescalationSignals("Just add the extra pages and don't make this about scope.").scopePressure).toBe(true)
+    expect(analyzeDeescalationSignals("Just add the extra pages and don't make this about scope.").commercialRisk).toBe(true)
+    expect(analyzeDeescalationSignals("I don't want to keep discussing scope or milestones.").commercialRisk).toBe(true)
+    expect(analyzeDeescalationSignals('Stop bringing up the terms.').commercialRisk).toBe(true)
+  })
+
+  it('Diplomatic mixed-risk fallback does not fabricate payment-after/extra-changes for refusal-only commercial risk', () => {
+    const reply1 = buildDeescalationReply('diplomatic', 'Stop bringing up the terms.')
+    expect(reply1).toMatch(/under those terms/i)
+    expect(reply1).not.toMatch(/payment-after/i)
+    expect(reply1).not.toMatch(/extra changes/i)
+
+    const reply2 = buildDeescalationReply('diplomatic', "I don't want to keep discussing milestones.")
+    expect(reply2).toMatch(/under those terms/i)
+    expect(reply2).not.toMatch(/payment-after/i)
+    expect(reply2).not.toMatch(/extra changes/i)
+  })
+
+  it('Diplomatic mixed-risk fallback uses specific wording when both payment leverage and scope pressure are present', () => {
+    const clientMessage = "This is frustrating. Just finish the extra changes and I'll send payment after."
+    const reply = buildDeescalationReply('diplomatic', clientMessage)
+    expect(reply).toMatch(/extra changes/i)
+    expect(reply).toMatch(/payment-after terms/i)
+    const validation = validateText(reply, 'diplomatic', 'other', 'deescalate_tension', clientMessage)
+    expect(validation.pass).toBe(true)
+  })
+
+  it('generic Diplomatic fallback passes validation for refusal-only commercial risk', () => {
+    const clientMessage = 'Stop bringing up the terms.'
+    const text = "Understood — I want to keep this clear and constructive. Work can't continue under those terms. I'll send a concise status update with what's complete, what remains, and the next controlled step."
+    const result = validateText(text, 'diplomatic', 'other', 'deescalate_tension', clientMessage)
+    expect(result.issues).not.toContain('ESCALATION_LEAK')
+    expect(result.issues).not.toContain('NO_NEXT_STEP')
+    expect(result.pass).toBe(true)
   })
 })
 
@@ -578,6 +930,14 @@ describe('set_expectations_clearly cadence handling', () => {
     expect(prompt).toMatch(/Do NOT mention scope, budget, quote, pricing, proposal, or payment/i)
     expect(prompt).toMatch(/Do NOT say work is on schedule, mention planned check-ins, use "Noted on the check-in", say feedback gets incorporated, mention included revision rounds, or offer to scope out a collaboration structure/i)
     expect(prompt).not.toMatch(/send quote|prepare proposal|share timing/i)
+  })
+
+  it('set_expectations_clearly uses expectation-specific prompt path even with a detected primary issue', () => {
+    const prompt = buildStrictVariantPrompt({ ...cadenceCtx, primaryIssue: 'scope' })
+    expect(prompt).toMatch(/communication expectations/i)
+    expect(prompt).toMatch(/Detected primary issue: scope/i)
+    expect(prompt).toMatch(/not as a scope\/payment enforcement reply/i)
+    expect(prompt).not.toMatch(/Write a single Diplomatic reply for a freelancer responding/i)
   })
 
   it('strict regeneration prompt preserves detailed daily update and preapproval asks', () => {

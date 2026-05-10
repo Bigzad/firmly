@@ -50,7 +50,7 @@ export default async function RefundsPage() {
           </Section>
 
           <Section title="Free Credits">
-            <p>The 10 credits issued on sign-up are complimentary and have no monetary value. They cannot be exchanged for cash, refunded, or transferred to another account.</p>
+            <p>The 5 credits issued on sign-up are complimentary and have no monetary value. They cannot be exchanged for cash, refunded, or transferred to another account.</p>
           </Section>
 
           <Section title="Contact Us">

@@ -101,7 +101,7 @@ export default async function LandingPage() {
               </div>
 
               <p className="text-xs text-[var(--text-tertiary)] mt-4">
-                10 free credits · No credit card · Works in Gmail, Slack, Upwork, LinkedIn
+                5 free credits · No credit card · Works in Gmail, Slack, Upwork, LinkedIn
               </p>
             </div>
 
@@ -370,7 +370,7 @@ export default async function LandingPage() {
                 Stop losing afternoons to one bad message.
               </h2>
               <p className="text-base text-[var(--text-secondary)] max-w-md mx-auto mb-6 leading-relaxed">
-                10 free credits on the house. No card, no commitment. Try it on the message that&apos;s been sitting in your inbox since Tuesday.
+                5 free credits on the house. No card, no commitment. Try it on the message that&apos;s been sitting in your inbox since Tuesday.
               </p>
               <Link
                 href={user ? '/app' : '/sign-in'}

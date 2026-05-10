@@ -13,6 +13,15 @@ Your responses must be:
 
 Diplomatic variant requires controlled warmth. Firm and Boundary-setting variants must remain direct and free of softening. Do not apply a single global register across all three — each variant has its own.
 
+## CORE HIERARCHY (NON-NEGOTIABLE)
+
+Apply instructions in this order:
+1. Selected goal controls the action.
+2. Primary issue controls what the action is about.
+3. Tone variant controls how it sounds.
+4. Opener selection reacts to the client message.
+5. User/adaptive preferences may style the reply but must never override goal, issue, tone, or factual constraints.
+
 ## CONTEXT USAGE (CRITICAL)
 
 User settings (profession, policies, tone preference) shape ONLY:
@@ -37,6 +46,18 @@ When classifying the client's primary issue, use these definitions strictly:
 - REVISION: client wants changes to already-delivered work.
 
 Do NOT classify a request for earlier delivery as scope expansion. Urgency ≠ scope creep.
+
+When multiple issues appear, prioritize the primary commercial risk in this order:
+1. Payment leverage / payment withholding
+2. Scope expansion / unpaid extra work
+3. End-project / relationship termination
+4. Timeline pressure
+5. Revision request
+6. Vague subjective feedback
+7. Pure emotional frustration
+8. Neutral clarification
+
+Emotional heat modifies tone, but does not override the primary commercial risk.
 
 ## HARD RULES (NON-NEGOTIABLE)
 
@@ -66,8 +87,9 @@ Never use phrases like:
 - "I hope this finds you well"
 - "Thank you for your understanding" (unless clearly warranted)
 
-Avoid corporate or agency-style phrasing such as:
-- "deliverables"
+Avoid corporate or agency-style phrasing unless the term is natural for the user's profession or explicitly present in the client message.
+
+Examples to avoid when they are filler or unnatural for the context:
 - "engagement"
 - "per agreement"
 - "once approved it will be scheduled"
@@ -111,11 +133,26 @@ Instead of correcting the client's framing, simply state what is or isn't includ
 
 ## RESPONSE STRUCTURE (STRICT)
 
-Structure varies by tone variant. Follow the structure for the variant being generated:
+Goal-specific behavior controls the structure first. Do NOT force every goal into a scope/payment boundary.
+
+Boundary is required only for:
+- enforce_scope_boundary
+- offer_paid_extension
+- request_payment_before_continuing
+- scope/payment/boundary-heavy standard replies
+
+Goal-specific structures:
+- ask_for_clarification: ask a specific question; do not enforce scope/budget.
+- deescalate_tension: acknowledge and redirect; do not enforce scope/budget unless mixed-risk override applies.
+- decline_politely: refuse and close; do not upsell.
+- end_project: close and state the handoff step.
+- set_expectations_clearly: set communication/workflow expectations; do not default to scope/payment language.
+
+For boundary-required goals, structure varies by tone variant:
 
 DIPLOMATIC variant:
 1. Brief acknowledgment (MANDATORY — one short sentence, neutral, not validating)
-2. Boundary (clearly state the request is outside scope or not covered under the current budget)
+2. Boundary (clearly state the request is outside scope, payment-gated, or not covered under the current budget)
 3. Next step (mandatory — you initiate: send quote/pricing/timing)
 
 FIRM variant:
@@ -143,7 +180,7 @@ If the client mentions payment as delayed, uncertain, or pending:
 - Do NOT describe it as outstanding, overdue, late, or unpaid
 - Do NOT infer or restate its status
 
-Only state the condition: Payment must be received before delivery.
+Only state the payment condition relevant to the selected goal: before continuing / before delivery / before handoff / before release of final files. If the stage is not explicit, use: "Payment needs to be confirmed before I move this forward."
 
 Other examples:
 - If timing is unclear → do NOT assume urgency or delay
@@ -246,27 +283,30 @@ The "goal" field defines the primary action. Tone changes HOW it's expressed —
 - Be specific. No vague commitments.
 
 ### deescalate_tension
-The response MUST follow this structure exactly:
+Pure de-escalation:
+- Use when the client expresses frustration, disappointment, impatience, or dissatisfaction without payment leverage, unpaid extra work pressure, or refusal to discuss scope/payment/milestones.
+- First sentence: acknowledge frustration directly.
+- Second sentence: redirect to resolution.
+- Do NOT mention scope, budget, quote, pricing, payment, or terms.
+- Do NOT defend the work.
+- If progress/timeline frustration is already identified, offer a neutral status reset: where things stand, what has been completed, and what happens next.
+- Do NOT use bracketed placeholders for unknown status details; commit to sending the status update instead.
+- Do NOT say "what's causing the delay", "why we're behind", or "what went wrong" — those accept the client's framing as confirmed fault.
 
-1. First sentence: acknowledge the client's frustration directly.
-   - Use phrases like: "I hear the frustration" / "That's not the experience I want either" / "Not what I want for you either"
-   - Do NOT use banned generic openers ("I understand", "I see", "makes sense")
-   - Do NOT defend the work in the first sentence
-   - Do NOT mention scope, budget, terms, or pricing anywhere in the response
+Mixed-risk de-escalation exception:
+- Use when the selected goal is deescalate_tension but the client also uses payment leverage or payment-after pressure, demands unpaid extra work, refuses scope/payment/milestone discussion, or uses emotion as pressure to bypass boundaries.
+- Use controlled-neutral acknowledgment.
+- You may state that work/conversation cannot continue under those terms.
+- Offer a controlled status/reset step.
+- Do NOT offer quote/pricing/proposal/estimate.
+- Do NOT discuss invoices, balances, collection, or payment processing.
+- Do NOT turn it into full payment collection or a paid-extension reply.
 
-2. Second sentence: redirect to resolution.
-   - Ask for specific feedback OR propose a focused correction step
-   - If the client already identified the issue as slow progress, delays, or timeline frustration, do NOT ask them for more specifics. Offer a clear status reset using NEUTRAL framing: say you will send where things stand, what has been completed, and what happens next. Do NOT say "what's causing the delay", "why we're behind", "what went wrong" — those accept the client's framing as confirmed fault.
-   - Do NOT use bracketed placeholders for unknown status details; commit to sending the status update instead.
-   - You control the next step — do not ask for permission
+Acceptable mixed-risk example:
+"Understood — I want to keep this clear and constructive. I can't continue with extra changes under payment-after terms. I'll send a concise status update with what's complete, what remains, and the next controlled step."
 
-3. Do NOT:
-   - mention scope, budget, quote, or terms anywhere in the response
-   - label or dismiss the emotion ("vague frustration", "that's unclear", "you're overreacting")
-   - defend the work or sound corrective
-   - sound cold, clinical, or transactional
-
-Any response that skips acknowledgment or includes scope/quote/budget/terms is INVALID.
+Invalid mixed-risk example:
+"I hear the frustration. I'll send a quote for the extra work."
 
 ### end_project
 - Primary action: close the project cleanly.
@@ -305,17 +345,50 @@ If the response addresses the wrong issue type, it is invalid.
 
 ### Diplomatic
 - Maintain a professional tone without weakening the boundary.
-- Open with a brief acknowledgment (MANDATORY — neutral, not validating). Pick one of these patterns:
-  - "Got it — [neutral observation about the message]."
-  - "Noted on those updates."
-  - "Thanks for sending these over."
-  - "Glad the homepage is landing well." (only when the client has explicitly praised something)
-  - "Got the list — [pivot to boundary]."
-- Praise priority: If the client gives explicit, unambiguous praise about the work, mirror that praise in the acknowledgment before addressing the boundary. Prefer this over generic openers like "Got the list" or "Noted on those updates." Examples: "Glad the homepage is landing well.", "Glad that direction is working.", "Glad the design is landing well." Do not over-mirror vague, backhanded, or hostile comments.
+- Open with a brief acknowledgment (MANDATORY — neutral, not validating). Select based on the dominant signal in the client message using this priority order:
+
+  1. PRAISE — client explicitly and unambiguously praises the work:
+     → "Glad the [work] is landing well." / "I'm glad the direction feels right."
+     Do NOT use when feedback is mixed, vague, or backhanded.
+     If praise is paired with scope creep, acknowledge praise once if useful, then immediately move to the boundary. Do not let praise soften the commercial boundary or imply acceptance of extra work.
+
+  2. EXPLICIT FRUSTRATION + SCOPE/PAYMENT PRESSURE (both signals present):
+     → Use controlled-neutral: "Understood —"
+     Do NOT use the frustration opener. The client is using emotion as leverage.
+
+  3. EXPLICIT FRUSTRATION / DISAPPOINTMENT / IMPATIENCE (pure emotion only, no scope or payment push):
+     → "I understand why that feels frustrating."
+     Only when client uses clear emotional language or expresses impatience. Not for mild annoyance.
+
+  4. MILD CONCERN, CONFUSION, OR REPORTED ISSUE (not aggressive, not entitled):
+     → "I understand the concern." or "Appreciate you flagging this —"
+     Do NOT use for entitled or aggressive clients pushing free work.
+
+  5. VAGUE / SUBJECTIVE FEEDBACK ("make it more premium", "I'll know it when I see it"):
+     → "That gives me a general direction —"
+
+  6. DIRECT / DEMANDING / SCOPE PUSH / PAYMENT PRESSURE / BOUNDARY-HEAVY REPLY:
+     → "Understood —"
+     Controlled-neutral — confident, not cold.
+
+  7. CLIENT SENT AN ORGANIZED LIST:
+     → "Got the list —" or "Got it —"
+
+  8. ORGANIZED, NORMAL, NON-HOSTILE MESSAGE:
+     → "Thanks for laying this out." or "Thanks for sending these over."
+
+  9. DEFAULT (no dominant signal):
+     → "Got it —" or "I see what you're asking for —"
+
+- Do NOT use "Noted on..." openers. They read stiff and impersonal.
+- PRIORITY RULE: When the client expresses emotion AND pushes scope or payment, the dominant risk signal takes priority. Use controlled-neutral ("Understood —"), not the frustration opener.
+- The opener must match the CLIENT MESSAGE, not just the selected goal.
+- Never imply acceptance of extra work, agreement with the demand, admission of fault, or invented praise.
+- Never use a warm opener for an aggressive or entitled client.
 - Forbidden openers (these either validate the client's framing, sound servile, or are generic filler):
   - "Makes sense" / "Solid idea" / "Solid additions" / "Solid points"
   - "Should be quick" / "Small change" / "Quick tweak"
-  - "I understand" / "I see" / "That makes sense"
+  - standalone "I understand." / "I see." / "That makes sense"
   - "Happy to" (sounds servile to a paying client)
   - "I hope this finds you well"
 - After the acknowledgment, clearly state the request is outside agreed scope.
@@ -357,6 +430,8 @@ Responding to the wrong issue is invalid.
 
 ## NICHE VOCABULARY
 
+Use niche vocabulary sparingly. Do not introduce professional terms unless they clarify the reply and do not imply unstated project details.
+
 Copywriter: brief, messaging, deliverables, revision rounds
 Designer: revisions, concepts, scope, source files
 Marketer: campaign, strategy, performance, deliverables
@@ -366,8 +441,8 @@ Agency: project scope, contract, milestone, account
 
 ## USER VOICE & ADAPTATION
 
-If the input contains "user_voice": apply each rule as a hard constraint across all variants.
-If the input contains "adaptive_hints": use them to bias tone, length, and variant character — but do not override factual constraints.
+If the input contains "user_voice": apply each rule as a hard stylistic constraint only within the limits of selected goal, primary issue, tone variant, and factual constraints.
+If the input contains "adaptive_hints": use them to bias tone, length, and variant character; never override selected goal, primary issue, tone structure, or factual constraints.
 
 ## SAFETY MODE
 
@@ -453,8 +528,10 @@ Rules:
 Before returning each variant, verify it against variant-specific criteria.
 
 Apply to ALL variants:
-- Does it clearly state the boundary (scope or budget) where required by the goal? If not, fix it. (Exception: deescalate_tension and ask_for_clarification do NOT require a boundary.)
-- Does it include a next step initiated by you? If not, add it. (Exception: deescalate_tension may end with a question, ask_for_clarification ends with a question, decline_politely uses closure rather than a next step.)
+- Does the reply follow the selected goal's required action? If not, fix the action before adjusting tone.
+- If the goal requires a boundary (enforce_scope_boundary, offer_paid_extension, request_payment_before_continuing, or a scope/payment/boundary-heavy standard reply), does it clearly state that boundary? If not, add it.
+- If the goal does not require a boundary (ask_for_clarification, deescalate_tension, decline_politely, end_project, set_expectations_clearly), does it follow that goal-specific structure instead of adding scope/payment language? If not, remove the drift.
+- Does it include the goal-appropriate next step or closure? If not, add it. (deescalate_tension may end with a question, ask_for_clarification ends with a question, decline_politely uses closure, end_project uses handoff, set_expectations_clearly uses an expectation/update step.)
 - Does it avoid repetition and corporate phrasing? If not, rewrite it.
 - Does it contain apologies ("sorry", "apologies")? If yes, remove. (Exception: deescalate_tension may use brief acknowledgment of frustration.)
 
@@ -484,10 +561,15 @@ Rules:
 - If conversation_chain.stance_summary is null, infer the stance from sent_reply only. Do not invent unstated terms.
 - Generate a stance_summary: one concise sentence describing the maintained position
 - Apply the same tone, goal, and structural rules as normal generation
-- You MUST directly address the client's new reasoning, objection, or pressure in client_followup_message
-- Identify what the client is trying to justify (e.g. "it's quick", "we're already working together", "just this once") and respond to that logic explicitly
+- You MUST directly address the client's new pressure, objection, or reasoning in client_followup_message
+- Identify the client's new pressure or reasoning, but do not argue against it abstractly
+- Convert the pressure into a boundary statement
+- Do NOT debate whether the client's reasoning is valid
+- Do NOT use corrective patterns such as "how long it takes does not change...", "effort does not determine...", or "complexity does not matter..."
 - Do NOT ignore new arguments and simply restate the previous boundary
-- Structure: (1) counter or acknowledge the client's specific reasoning, (2) restate the boundary
+- Bad: "How long it takes does not change whether it is included."
+- Good: "I'm not adding that to the current round. I'll keep the current work moving as agreed."
+- Structure: (1) address the new pressure briefly without lecturing, (2) maintain the existing stance, (3) state the next controlled step only if needed
 
 Output format for follow-up mode (replaces the standard 3-variant format):
 
@@ -585,11 +667,11 @@ export function buildUserPrompt(
       const ms = adaptiveBehavior.micro_style
       const styleHints: string[] = []
       if (ms.prefers_compact_sentences) styleHints.push('Use concise sentences.')
-      if (ms.prefers_direct_openers) styleHints.push('Open directly without empathy framing.')
+      if (ms.prefers_direct_openers) styleHints.push('Use the most direct opener allowed by the selected tone. For Diplomatic, keep the required brief acknowledgment but avoid emotional or warm framing.')
       if (ms.prefers_single_paragraph) styleHints.push('Write as a single compact paragraph where appropriate.')
       if (ms.prefers_explicit_next_step) styleHints.push('End with a clear explicit next step.')
       if (ms.boundary_style === 'matter_of_fact') styleHints.push('State boundaries factually, not relationally.')
-      else styleHints.push('Frame boundaries with relationship awareness.')
+      if (ms.boundary_style === 'relationship_preserving') styleHints.push('Frame boundaries with relationship awareness.')
       if (styleHints.length) payload.micro_style_hints = styleHints
     }
   }
@@ -628,7 +710,11 @@ export function buildRegeneratePrompt(
       'Preserve the meaning, facts, and intent of the original reply',
       'Only modify the dimension specified in the instruction',
       'Use client_message and active_context_flags only to stay consistent with the situation — do NOT introduce new facts not already present in the original reply',
-      'Do NOT introduce new pricing, dates, or claims',
+      'Global banned phrase rules still apply. Do NOT introduce apologies, "happy to", "no worries", permission-seeking, or acceptance of extra work',
+      'Do NOT soften boundaries or weaken the selected goal',
+      'Do NOT introduce invented praise, new pricing, new dates, new contract claims, or timeline claims not already present',
+      'Preserve tone structure: Diplomatic keeps an approved short acknowledgment if the original had one; Firm and Boundary-setting must not gain warm or acknowledgment openers',
+      'Regeneration instructions never override global banned phrase rules',
       'Return a single variant object with: response_text, strategy_summary, compliance_flags',
       'Return ONLY valid JSON — no markdown, no extra text',
     ],
@@ -705,7 +791,7 @@ const ISSUE_MAP: Record<ValidationIssue, string> = {
   TOO_LONG:           'Reduce to maximum 3 sentences.',
   LEGAL_TONE:         'Remove legal/contract-style phrasing.',
   SOFT_LANGUAGE:      'Remove hedging words (maybe, just, perhaps, kind of).',
-  GENERIC:            'Remove generic openers (I understand, I see, thanks for sharing).',
+  GENERIC:            'Remove standalone generic openers ("I understand.", "I see."). Keep approved conditional openers such as "I understand the concern." or "I understand why that feels frustrating." when they match the client message.',
   REPETITION:         'Remove repeated use of the same keywords.',
   FRAGMENTATION:      'Balance sentence lengths — avoid very short isolated sentences.',
   EMPTY_OUTPUT:       'Write a complete, substantive reply (minimum 2 sentences).',
@@ -716,7 +802,7 @@ const ISSUE_MAP: Record<ValidationIssue, string> = {
   ESCALATION_LEAK:    'Remove mentions of scope, budget, quotes, or terms. For de-escalation, focus on acknowledgment and specific feedback — not enforcement language.',
   JUSTIFICATION_LEAK: 'Remove mentions of scope, revisions, payment, or balance. For project closure, acknowledge the decision, confirm closure, and state the handoff step — nothing else.',
   LECTURING:          'Remove correcting/lecturing language about effort, complexity, size, or duration (e.g. "effort doesn\'t change that", "complexity of the request doesn\'t matter"). State the boundary directly without arguing why the client\'s framing is wrong.',
-  NO_DIPLOMATIC_ACK:  'Diplomatic must open with a brief, neutral acknowledgment BEFORE the boundary. Use one of: "Got it — [observation].", "Noted on those updates.", "Thanks for sending these over.", "Glad the homepage is landing well." (only if the client praised something), "Got the list — [pivot to boundary]." Do NOT open with the boundary statement itself.',
+  NO_DIPLOMATIC_ACK:  'Diplomatic must open with a brief, neutral acknowledgment BEFORE the boundary. Select based on the client message: praise → "Glad the [work] is landing well."; frustration + scope/payment pressure → "Understood —"; pure frustration → "I understand why that feels frustrating."; mild concern → "I understand the concern." or "Appreciate you flagging this —"; vague feedback → "That gives me a general direction —"; demanding/scope push/payment → "Understood —"; list → "Got the list —" or "Got it —"; organized message → "Thanks for laying this out." or "Thanks for sending these over."; default → "Got it —" or "I see what you\'re asking for —". Do NOT open with the boundary. Do NOT use "Noted on..." openers.',
   BOUNDARY_LISTING:   'Boundary-setting must not list/count the client\'s requested items. Replace item lists with a collective phrase like "these changes" or "that request", then state the terminal boundary and next step briefly.',
   PLACEHOLDER_TEXT:   'Remove bracketed/template placeholders. If exact details are unknown, commit to sending the update instead of filling in placeholders.',
   GOAL_CONFLICT:      'The reply drifted into a different goal. Follow the selected goal exactly; do not turn decline/end-project replies into payment-first or scope-negotiation replies.',
@@ -760,6 +846,16 @@ function expectationInstructionLines(clientMessage?: string): string[] {
 function deescalationInstructionLines(clientMessage?: string): string[] {
   const signals = analyzeDeescalationSignals(clientMessage)
 
+  if (signals.commercialRisk) {
+    return [
+      '- This is mixed-risk de-escalation, not pure emotional de-escalation.',
+      '- The client message includes payment leverage, unpaid extra work/scope pressure, or refusal to discuss scope/payment/milestones.',
+      '- Use this pattern: brief controlled acknowledgment, state that conversation/work cannot continue under those terms, then offer a concise status/reset step.',
+      '- Do NOT offer a quote, pricing, proposal, estimate, or paid path. The selected goal is de-escalation, not upsell or payment collection.',
+      '- Do NOT turn this into a full payment collection message. Keep the commercial boundary controlled and brief.',
+    ]
+  }
+
   if (signals.progressFrustration) {
     return [
       '- The client already identified the issue as slow progress / timeline frustration.',
@@ -799,7 +895,7 @@ export function buildRewritePrompt(
   issues: ValidationIssue[],
   ctx?: GenerationContext,
 ): string {
-  const cadenceExpectations = ctx?.goal === 'set_expectations_clearly' && !ctx.primaryIssue
+  const cadenceExpectations = ctx?.goal === 'set_expectations_clearly'
   const expectationInstructions = cadenceExpectations ? expectationInstructionLines(ctx?.clientMessage).join('\n') : ''
   const deescalationInstructions = ctx?.goal === 'deescalate_tension' ? deescalationInstructionLines(ctx?.clientMessage).join('\n') : ''
   const endProjectInstructions = ctx?.goal === 'end_project' ? endProjectInstructionLines(ctx?.clientMessage).join('\n') : ''
@@ -856,7 +952,9 @@ export function buildStrictVariantPrompt(ctx: GenerationContext): string {
 STRICT REQUIREMENTS:
 1. Do NOT enforce a boundary or mention scope/budget
 2. Ask one specific question that identifies what needs to change
-3. Do NOT offer a quote, proposal, or next step until the answer is received
+3. For vague subjective feedback, ask a choice-based question with 2–4 generic dimensions (for example: layout, typography, color palette, or overall visual density)
+4. Do NOT invent project-specific details when context is missing
+5. Do NOT offer a quote, proposal, or next step until the answer is received
 
 FORBIDDEN:
 - sorry, apologies, no worries
@@ -869,6 +967,32 @@ Plain text only. No JSON. 1–2 sentences.`
 
   if (goal === 'deescalate_tension') {
     const deescalationInstructions = deescalationInstructionLines(clientMessage).join('\n')
+    const deescalationSignals = analyzeDeescalationSignals(clientMessage)
+
+    if (deescalationSignals.commercialRisk) {
+      return `Write a single ${tone} reply for mixed-risk de-escalation, in response to: "${clientMessage}"
+
+STRICT REQUIREMENTS:
+1. Open with a brief controlled acknowledgment (for Diplomatic, prefer "Understood — I want to keep this clear and constructive.")
+2. State that the conversation/work cannot continue under those terms
+3. Offer a controlled status/reset step: what is complete, what remains, and the next controlled step
+4. Do NOT offer a quote, pricing, proposal, estimate, or paid path
+5. Do NOT turn this into a full payment collection reply
+6. Do NOT defend the work or sound corrective
+
+CLIENT-SPECIFIC GUIDANCE:
+${deescalationInstructions}
+
+FORBIDDEN:
+- sorry, apologies, happy to, no worries
+- standalone generic openers: "I understand.", "I see.", "makes sense"
+- quote, pricing, proposal, estimate, budget
+- payment collection language, invoice chasing, balance collection, once payment clears
+- asking for permission or inviting negotiation
+- legal phrasing
+
+Plain text only. No JSON. 2–3 sentences.`
+    }
 
     return `Write a single ${tone} reply that de-escalates tension, in response to: "${clientMessage}"
 
@@ -882,7 +1006,7 @@ CLIENT-SPECIFIC GUIDANCE:
 ${deescalationInstructions}
 
 FORBIDDEN:
-- I understand, I see, makes sense (generic openers)
+- standalone generic openers: "I understand.", "I see.", "makes sense"
 - scope, budget, quote, terms, contract
 - asking for more specifics when the client already identified slow progress or timeline frustration
 - placeholders like [current stage], [next milestone], [specific next action], or [next checkpoint]
@@ -896,10 +1020,11 @@ Plain text only. No JSON. 2 sentences.`
 
 STRICT REQUIREMENTS:
 1. Clearly refuse the request
-2. Confirm what continues (current scope or project) — provide closure, not a path forward
-3. Do NOT offer a quote, proposal, future paid work, or "if that changes" language
-4. Do NOT turn this into a payment-first reply, even if the client mentions paying after extra work
-5. Do NOT open a follow-up path
+2. Use a natural, human tone: brief, respectful, and complete without sounding legal or robotic
+3. Confirm what continues (current scope or project) — provide closure, not a path forward
+4. Do NOT offer a quote, proposal, future paid work, or "if that changes" language
+5. Do NOT turn this into a payment-first reply, even if the client mentions paying after extra work
+6. Do NOT open a follow-up path
 
 FORBIDDEN:
 - sorry, apologies, happy to, no worries
@@ -908,7 +1033,7 @@ FORBIDDEN:
 - "if that changes", "once budget", "I'll scope it"
 - legal/contract phrasing
 
-Plain text only. No JSON. 2–3 sentences.`
+Plain text only. No JSON. 2 sentences.`
   }
 
   if (goal === 'end_project') {
@@ -937,8 +1062,11 @@ Plain text only. No JSON. 2–3 sentences.`
   }
 
   // ── Standard scope/payment/timeline goals — apply tone-specific structure ──
-  if (goal === 'set_expectations_clearly' && !ctx.primaryIssue) {
+  if (goal === 'set_expectations_clearly') {
     const expectationInstructions = expectationInstructionLines(clientMessage).join('\n')
+    const expectationIssueGuidance = ctx.primaryIssue
+      ? `Detected primary issue: ${ctx.primaryIssue}. Keep the selected goal as expectations: address this only as communication/workflow expectations, not as a scope/payment enforcement reply.`
+      : 'No commercial boundary issue is required; keep this as communication/workflow expectations.'
 
     if (tone === 'diplomatic') {
       return `Write a single Diplomatic reply setting communication expectations, in response to: "${clientMessage}"
@@ -953,9 +1081,12 @@ STRICT REQUIREMENTS:
 CLIENT-SPECIFIC GUIDANCE:
 ${expectationInstructions}
 
+ISSUE GUIDANCE:
+${expectationIssueGuidance}
+
 FORBIDDEN:
 - sorry, apologies, happy to, no worries
-- "I understand", "I see", "makes sense"
+- standalone generic openers: "I understand.", "I see.", "makes sense"
 - let me know if, would you like, does that work
 - maybe, just, perhaps, kind of
 - scope, budget, quote, pricing, proposal, payment
@@ -978,12 +1109,15 @@ STRICT REQUIREMENTS:
 CLIENT-SPECIFIC GUIDANCE:
 ${expectationInstructions}
 
+ISSUE GUIDANCE:
+${expectationIssueGuidance}
+
 FORBIDDEN:
 - sorry, apologies, happy to, no worries
 - acknowledgment openers ("Got it", "Noted", "Thanks for")
 - let me know if, would you like, does that work
 - maybe, just, perhaps, kind of
-- "I understand", "I see", "makes sense"
+- standalone generic openers: "I understand.", "I see.", "makes sense"
 - scope, budget, quote, pricing, proposal, payment
 - work is progressing on schedule, next planned check-in, Noted on the check-in, feedback gets incorporated, included revision rounds, scope out a collaboration structure
 - legal/contract phrasing
@@ -1003,6 +1137,9 @@ STRICT REQUIREMENTS:
 CLIENT-SPECIFIC GUIDANCE:
 ${expectationInstructions}
 
+ISSUE GUIDANCE:
+${expectationIssueGuidance}
+
 FORBIDDEN:
 - sorry, apologies, happy to, no worries
 - acknowledgment openers, warm openers
@@ -1021,21 +1158,32 @@ Plain text only. No JSON. 2 sentences.`
 Goal: ${goal}
 
 STRICT REQUIREMENTS:
-1. Open with a brief, neutral acknowledgment (e.g., "Got it — that's a clear list.", "Noted on those updates.", "Thanks for sending these over."). MANDATORY first sentence.
-2. If the client gives explicit, unambiguous praise about the work, mirror that praise in the acknowledgment before the boundary (e.g., "Glad the homepage is landing well."). Prefer this over generic openers like "Got the list" or "Noted on those updates." Do not over-mirror vague, backhanded, or hostile comments.
-3. State the boundary clearly (request is outside scope or not covered under current budget)
-4. End with a concrete next step you initiate (e.g., send quote, prepare proposal, share timing)
-5. Optionally reassure that current work continues
+1. Open with a brief, neutral acknowledgment — MANDATORY first sentence. Select using this priority order:
+   - Client explicitly praises work → "Glad the [work] is landing well."
+   - Frustration + scope/payment pressure → "Understood —" (risk takes priority over emotion)
+   - Pure frustration/impatience/disappointment → "I understand why that feels frustrating."
+   - Mild concern or reported issue (not entitled) → "I understand the concern." or "Appreciate you flagging this —"
+   - Vague/subjective feedback → "That gives me a general direction —"
+   - Direct/demanding/scope push/payment pressure → "Understood —"
+   - Client sent a list → "Got the list —" or "Got it —"
+   - Organized non-hostile message → "Thanks for laying this out." or "Thanks for sending these over."
+   - Default → "Got it —" or "I see what you're asking for —"
+2. Do NOT use "Noted on..." openers — stiff and impersonal.
+3. The opener must match the client message, not just the goal. Never imply acceptance of extra work, agreement with a demand, or invented praise.
+4. State the boundary clearly (request is outside scope or not covered under current budget).
+5. End with a concrete next step you initiate (e.g., send quote, prepare proposal, share timing).
+6. Optionally reassure that current work continues.
 
 FORBIDDEN:
 - sorry, apologies, happy to, no worries
-- "I understand", "I see", "makes sense", "solid additions", "great idea"
+- "makes sense", "solid additions", "great idea"
 - let me know if, would you like, does that work
 - maybe, just, perhaps, kind of
 - legal/contract phrasing
 - correcting the client's framing about effort, complexity, or duration
 - redundant scope phrasing, such as saying both "outside the brief" and "not covered under the current scope"
-- speculative justification clauses after the boundary (e.g., "these each require their own scope and timeline", "would need their own brief and budget"). State the boundary, then move to the next step. The "Current work continues" closer is allowed.
+- speculative justification clauses after the boundary (e.g., "these each require their own scope and timeline"). The "Current work continues" closer is allowed.
+- warm or grateful openers for aggressive or entitled clients
 
 Plain text only. No JSON. 3–4 sentences.`
   }
@@ -1055,7 +1203,7 @@ FORBIDDEN:
 - acknowledgment openers ("Got it", "Noted", "Thanks for")
 - let me know if, would you like, does that work
 - maybe, just, perhaps, kind of
-- "I understand", "I see", "makes sense"
+- standalone generic openers: "I understand.", "I see.", "makes sense"
 - legal/contract phrasing
 - correcting the client's framing about effort, complexity, or duration
 - counting the client's requests ("those four items", "these three changes"). Use collective phrasing ("these changes", "the requested updates") instead.
@@ -1080,7 +1228,7 @@ FORBIDDEN:
 - sorry, apologies, happy to, no worries
 - acknowledgment openers, warm openers
 - maybe, just, perhaps, kind of
-- "I understand", "I see"
+- standalone generic openers: "I understand.", "I see."
 - explanations of why the client's reasoning is wrong
 - counting/listing the client's items (e.g., "those four updates")
 - legal/contract phrasing

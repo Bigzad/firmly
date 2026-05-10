@@ -1,6 +1,6 @@
 import type { ToneVariant, ValidationIssue, TextValidationResult, IssueType } from './types'
 import { expectationReplyCoversSignals } from './expectation-signals'
-import { deescalationReplyCoversSignals } from './deescalation-signals'
+import { analyzeDeescalationSignals, deescalationReplyCoversSignals } from './deescalation-signals'
 import { analyzeEndProjectSignals, endProjectReplyCoversSignals } from './end-project-signals'
 
 // ─── Sanitize ─────────────────────────────────────────────────────────────────
@@ -52,7 +52,7 @@ const SOFT_WORD_PATTERNS = [
 ]
 
 const GENERIC_PHRASE_PATTERNS = [
-  /\bI understand\b/i, /\bI see\b/i, /\bthanks for (sharing|sending)\b/i,
+  /^i understand\.?$/i, /^i see\.?$/i,
   /\bmakes sense\b/i, /\bunderstand the goal\b/i,
 ]
 
@@ -77,13 +77,16 @@ const PLACEHOLDER_PATTERNS = [
 // Must match brief, neutral, non-validating openers — not warm endorsements of the request itself.
 const DIPLOMATIC_ACK_PATTERNS = [
   /^got (it|the list)/i,
-  /^noted/i,
-  /^thanks for (sending|sharing|the (note|update|message|context))/i,
-  /^thanks for checking in/i,
+  /^thanks for (sending|sharing|laying|the (note|update|message|context))/i,
+  /^thanks for (asking|checking in)/i,
   /^thank you for (sending|sharing|the (note|update|message|context))/i,
   /^glad (the|that|to hear)/i,
-  /^appreciate the (note|update|message|context|heads.up)/i,
+  /^i('m| am) glad/i,
+  /^appreciate (the (note|update|message|context|heads.up)|you flagging)/i,
   /^understood/i,
+  /^i see what you('re| are) asking/i,
+  /^i understand (the concern|why that)/i,
+  /^that gives me a general direction/i,
 ]
 
 // ─── Structural Checks ────────────────────────────────────────────────────────
@@ -95,7 +98,7 @@ function hasBoundary(text: string, issue: IssueType): boolean {
   }
   if (issue === 'scope') {
     return (
-      /\b(outside|not included|not covered|isn'?t covered|additional|separate)\b/.test(t) ||
+      /\b(outside|not included|not covered|isn'?t (covered|included)|additional|separate)\b/.test(t) ||
       /\bwon'?t be (folded|added|included)\b/.test(t) ||
       /\bisn'?t moving forward as part of\b/.test(t)
     )
@@ -109,7 +112,7 @@ function hasBoundary(text: string, issue: IssueType): boolean {
     )
   }
   return (
-    /\b(outside|not included|not covered|isn'?t covered|won't|will not)\b/.test(t) ||
+    /\b(outside|not included|not covered|isn'?t (covered|included)|won't|will not)\b/.test(t) ||
     /\bwon'?t be (folded|added|included)\b/.test(t) ||
     /\bisn'?t moving forward as part of\b/.test(t)
   )
@@ -182,6 +185,32 @@ function wordCount(s: string): number {
 
 function hasQuestion(text: string): boolean {
   return /\?/.test(text) || /\b(what|which|can you (clarify|specify|describe|tell me))\b/i.test(text)
+}
+
+function hasRefusal(text: string): boolean {
+  return /\b(not able to|can'?t take that on|cannot take that on|can'?t take it on|cannot take it on|won'?t be taking that on|won'?t be added|isn'?t something I can take on|not something I can take on|I'?m declining|I am declining|I won'?t move forward with that|I will not move forward with that|I can'?t add that|I cannot add that)\b/i.test(text)
+}
+
+function hasDeclineClosure(text: string): boolean {
+  return (
+    /\b(current|agreed|existing|remaining) (work|scope|project) (continues|stays|remains|will continue)\b/i.test(text) ||
+    /\bthe (rest|remaining work|everything else) (continues|proceeds|moves forward) (as agreed|as planned)\b/i.test(text) ||
+    /\bI'll continue with the (original|agreed|current) (plan|work|scope)\b/i.test(text) ||
+    /\bwe'?ll keep the (original|agreed|current) (plan|work|scope|project) moving\b/i.test(text) ||
+    /\bI'll keep the (current|agreed|existing) (work|scope|project) moving\b/i.test(text) ||
+    /\bthe agreed work continues\b/i.test(text)
+  )
+}
+
+function hasVagueSubjectiveFeedback(clientMessage?: string): boolean {
+  return /\b(premium|modern|better|cleaner|stronger|high-end|high end|polished|professional|doesn'?t feel|does not feel|not feeling|i'?ll know it when i see it|make it pop|more elevated|less plain|more refined|more sleek|more sophisticated)\b/i.test(clientMessage ?? '')
+}
+
+function hasChoiceBasedClarification(text: string): boolean {
+  return (
+    /\b(should I focus on|which area|which part|is this more about|are you referring to|do you want this to feel more|should the direction lean)\b/i.test(text) ||
+    /\b(layout|structure|tone|wording|visuals|spacing|color|palette|direction|content|examples|priority|typography|density|style)\b/i.test(text)
+  )
 }
 
 function isFragmented(text: string): boolean {
@@ -269,6 +298,9 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
 
   if (goal === 'ask_for_clarification') {
     if (!hasQuestion(text)) issues.push('NO_CLARIFICATION')
+    if (hasVagueSubjectiveFeedback(clientMessage) && !hasChoiceBasedClarification(text)) {
+      issues.push('NO_CLARIFICATION')
+    }
   } else {
     if (goal === 'decline_politely') {
       if (/\b(if|when|once)\b.{0,40}\b(budget|available|confirmed|changes?|shifts?|opens? up)\b/i.test(text)) issues.push('UPSELL_LEAK')
@@ -276,6 +308,8 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
       if (/\bI('ll| will|can) (send|prepare|put together|scope|take on|handle)\b/i.test(text)) issues.push('UPSELL_LEAK')
       if (/\b(work|changes?|delivery|files?|project)\b.{0,50}\b(won'?t|will not|can'?t|cannot|doesn'?t|does not|proceed|move forward|continue|resume|released?)\b.{0,50}\b(payment|paid|clears?|confirmed|received)\b/i.test(text)) issues.push('GOAL_CONFLICT')
       if (/\b(once|after|when|until)\b.{0,40}\b(payment|paid|invoice|balance|clears?|confirmed|received)\b/i.test(text)) issues.push('GOAL_CONFLICT')
+      if (!hasRefusal(text)) issues.push('GOAL_CONFLICT')
+      if (!hasDeclineClosure(text)) issues.push('NO_NEXT_STEP')
     }
 
     if (goal === 'end_project') {
@@ -290,11 +324,16 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
     }
 
     if (goal === 'deescalate_tension') {
+      const deescalationSignals = analyzeDeescalationSignals(clientMessage)
       const firstSentence = splitSentences(text)[0] ?? ''
-      if (!/\b(frustrat|i hear|i get|not (what|the (outcome|experience|result))|that'?s not (what|the))\b/i.test(firstSentence)) {
+      if (!/\b(understood|frustrat|i hear|i get|not (what|the (outcome|experience|result))|that'?s not (what|the))\b/i.test(firstSentence)) {
         issues.push('NO_ACKNOWLEDGMENT')
       }
-      if (/\b(scope|quote|budget|terms)\b/i.test(text)) issues.push('ESCALATION_LEAK')
+      if (deescalationSignals.commercialRisk) {
+        if (/\b(quote|pricing|proposal|estimate|budget)\b/i.test(text)) issues.push('ESCALATION_LEAK')
+      } else if (/\b(scope|quote|budget|terms)\b/i.test(text)) {
+        issues.push('ESCALATION_LEAK')
+      }
       if (!deescalationReplyCoversSignals(text, clientMessage)) issues.push('NO_NEXT_STEP')
 
       // Fault-acceptance check: phrases that tacitly accept the client's framing as confirmed
@@ -310,10 +349,10 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
     // Skip boundary/next-step requirements for goals that explicitly forbid them.
     // deescalate_tension forbids scope/budget/quote language entirely (see system prompt).
     // end_project uses closure language, not a "next step" structured around the issue.
-    const skipBoundaryCheck = goal === 'deescalate_tension' || goal === 'end_project'
+    const skipBoundaryCheck = goal === 'deescalate_tension' || goal === 'end_project' || goal === 'decline_politely' || goal === 'ask_for_clarification'
     const skipNextStepCheck = goal === 'deescalate_tension' || goal === 'decline_politely'
 
-    const expectationCadenceGoal = goal === 'set_expectations_clearly' && issue === 'other'
+    const expectationCadenceGoal = goal === 'set_expectations_clearly'
     const hasRequiredBoundary = expectationCadenceGoal ? hasExpectationBoundary(text) : hasBoundary(text, issue)
     const hasRequiredNextStep = expectationCadenceGoal ? hasExpectationNextStep(text) : hasNextStep(text, issue)
 
@@ -321,7 +360,7 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
     if (expectationCadenceGoal && !expectationReplyCoversSignals(text, clientMessage)) issues.push('NO_NEXT_STEP')
     if (!skipBoundaryCheck && !hasRequiredBoundary) issues.push('NO_BOUNDARY')
     if (!skipNextStepCheck && !hasRequiredNextStep) issues.push('NO_NEXT_STEP')
-    if (isFragmented(text)) issues.push('FRAGMENTATION')
+    if (goal !== 'decline_politely' && isFragmented(text)) issues.push('FRAGMENTATION')
 
     if (tone === 'boundary-setting' && !skipBoundaryCheck) {
       const firstSentence = splitSentences(text)[0] ?? ''
@@ -336,7 +375,7 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
 
     if (tone === 'diplomatic' && goal !== 'deescalate_tension') {
       const firstSentence = splitSentences(text)[0] ?? ''
-      if (GENERIC_PHRASE_PATTERNS.some(p => p.test(firstSentence)) && !hasBoundary(text, issue)) {
+      if (GENERIC_PHRASE_PATTERNS.some(p => p.test(firstSentence.trim()))) {
         issues.push('GENERIC')
       }
 
@@ -353,7 +392,7 @@ export function validateText(text: string, tone: ToneVariant, primaryIssue?: str
       }
     }
 
-    if (!validateIssueAlignment(text, issue)) {
+    if (goal !== 'set_expectations_clearly' && !validateIssueAlignment(text, issue)) {
       issues.push('ISSUE_MISALIGNMENT')
     }
   }

@@ -36,7 +36,7 @@ export default async function TermsPage() {
             <p>The Service operates on a credit-based system. Credits are consumed when you generate replies, regenerate variants, or generate follow-up messages. Credits are non-transferable and have no cash value.</p>
             <p>We offer the following plan tiers (subject to change):</p>
             <ul>
-              <li><strong>Free:</strong> 10 credits on sign-up, no recurring charge.</li>
+              <li><strong>Free:</strong> 5 credits on sign-up, no recurring charge.</li>
               <li><strong>Starter:</strong> Monthly subscription granting a fixed credit allowance per billing cycle.</li>
               <li><strong>Pro:</strong> Monthly subscription granting a higher credit allowance per billing cycle.</li>
             </ul>

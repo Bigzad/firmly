@@ -29,7 +29,7 @@ export default function FAQPage() {
               No. Firmly is built to be used without any AI knowledge. You paste a message, choose a goal from a list of plain-English options, and get replies. There&apos;s no prompt writing, no model selection, and no technical setup. It just works.
             </FAQItem>
             <FAQItem question="How do I get started?">
-              Sign up for a free account at firmly.so — no credit card required. You&apos;ll receive 10 free credits on sign-up, which you can use immediately. Each generation (3 reply variants) uses 1 credit. Once you&apos;ve used your free credits, you can subscribe to a paid plan to continue.
+              Sign up for a free account at firmly.so — no credit card required. You&apos;ll receive 5 free credits on sign-up, which you can use immediately. Each generation (3 reply variants) uses 1 credit. Once you&apos;ve used your free credits, you can subscribe to a paid plan to continue.
             </FAQItem>
             <FAQItem question="Do I need to set up a profile?">
               You&apos;ll be prompted to complete a short onboarding step after signing up — it asks for your profession and optionally your revision policy and payment terms. These are used to make replies more relevant and accurate. For example, if you set a &quot;2 revision rounds included&quot; policy, Firmly will reference that automatically when you handle a revision dispute. You can update these settings at any time from the Settings page.
@@ -92,7 +92,7 @@ export default function FAQPage() {
               Credits are the unit of usage on Firmly. One credit is consumed each time you generate a set of 3 reply variants. One credit is also consumed when you regenerate a single variant or generate a follow-up reply. Credits reset at the start of each billing cycle and do not carry over to the next month.
             </FAQItem>
             <FAQItem question="What plans are available?">
-              <p><strong>Free:</strong> 10 credits on sign-up. No recurring charge. Good for trying the product.</p>
+              <p><strong>Free:</strong> 5 credits on sign-up. No recurring charge. Good for trying the product.</p>
               <p className="mt-2"><strong>Starter:</strong> A monthly subscription with a generous credit allowance. Designed for freelancers who handle client communication regularly.</p>
               <p className="mt-2"><strong>Pro:</strong> A higher monthly credit allowance with priority access to new features. Designed for agencies or high-volume users. See the <a href="/pricing">pricing page</a> for current credit amounts and costs.</p>
             </FAQItem>

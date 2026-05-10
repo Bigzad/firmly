@@ -98,9 +98,9 @@ const CLARIFICATION_FALLBACKS: Record<ToneVariant, string> = {
 }
 
 const DECLINE_FALLBACKS: Record<ToneVariant, string> = {
-  diplomatic: "Understood. That falls outside the current scope and isn't something I can take on here. The agreed work continues as planned.",
-  firm: "That's outside the current scope and won't be added. The current work continues as agreed.",
-  'boundary-setting': "That's outside scope and not moving forward. Current work continues on the agreed brief.",
+  diplomatic: "Thanks for asking. That request isn't included in the current scope, so I can't take it on here. I'll keep the agreed work moving as planned.",
+  firm: "That request isn't included in the current scope, so I can't take it on. The agreed work continues as planned.",
+  'boundary-setting': "That request isn't included in the current scope and won't be added. The agreed work continues on the current brief.",
 }
 
 const DEESCALATE_FALLBACKS: Record<ToneVariant, string> = {
@@ -135,7 +135,7 @@ const END_PROJECT_CONFLICT_REPAIR_ISSUES = new Set([
 ])
 
 function isCadenceExpectationContext(ctx: GenerationContext): boolean {
-  return ctx.goal === 'set_expectations_clearly' && !ctx.primaryIssue
+  return ctx.goal === 'set_expectations_clearly'
 }
 
 function cadenceExpectationRepair(tone: ToneVariant, ctx: GenerationContext, issues: string[]): PipelineResult | null {
@@ -187,7 +187,7 @@ function fallbackText(tone: ToneVariant, primaryIssue?: string, goal?: string, c
     return buildEndProjectReply(tone, clientMessage)
   }
   const key = normalizeIssue(primaryIssue)
-  if (goal === 'set_expectations_clearly' && key === 'other') {
+  if (goal === 'set_expectations_clearly') {
     return clientMessage ? buildExpectationReply(tone, clientMessage) : EXPECTATIONS_FALLBACKS[tone]
   }
   const options = FALLBACKS[key][tone]
